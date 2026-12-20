@@ -594,51 +594,66 @@ class MainActivity : Activity() {
         bd.cornerRadius = dp(28).toFloat()
         body.background = bd
 
-        val top = row(body, 0.9f)
+        // الصف الأول: MUTE | AUDIO | DISP | POWER
+        val top = row(body, 0.95f)
         key(top, "K_MUTE", "MUTE", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
         key(top, "K_CCD", "AUDIO", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
         key(top, "K_DISP", "DISP", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
-        key(top, "K_POWER", "⏻", "#E53935", "#FFFFFF", true, 1f, 15f)
+        key(top, "K_POWER", "POWER", "#E53935", "#FFFFFF", true, 1f, 12f)
 
+        // الصف الثاني: 1 | 2 | 3 | 4
         val r2 = row(body, 1f)
         for (id in listOf("K_1", "K_2", "K_3", "K_4")) {
             key(r2, id, id.removePrefix("K_"), "#2E2E2E", "#FFFFFF", false, 1f, 15f)
         }
 
+        // الصف الثالث: 5 | 6 | 7 | 8
         val r3 = row(body, 1f)
         for (id in listOf("K_5", "K_6", "K_7", "K_8")) {
             key(r3, id, id.removePrefix("K_"), "#2E2E2E", "#FFFFFF", false, 1f, 15f)
         }
 
+        // الصف الرابع: -/-- | 9 | 0 | AV/TV
         val r4 = row(body, 1f)
-        key(r4, "K_9", "-/--", "#2E2E2E", "#FFFFFF", false, 1f, 12f)
+        key(r4, "K_DASH", "-/--", "#2E2E2E", "#FFFFFF", false, 1f, 12f)
         key(r4, "K_9", "9", "#2E2E2E", "#FFFFFF", false, 1f, 15f)
         key(r4, "K_0", "0", "#2E2E2E", "#FFFFFF", false, 1f, 15f)
         key(r4, "K_AV_TV", "AV/TV", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
 
-        val dpad = row(body, 2.3f)
-        val leftCol = column(dpad, 1f)
-        gap(leftCol, 0.4f)
-        key(leftCol, "K_VOL_DOWN", "V--", "#2E6BE6", "#FFFFFF", true, 0.9f, 13f, true)
-        gap(leftCol, 0.4f)
+        // منطقة التحكم الزرقاء: V-- (يسار) ، P+ (أعلى) ، P- (أسفل) ، V+ (يمين)
+        val dpad = LinearLayout(this)
+        dpad.orientation = LinearLayout.HORIZONTAL
+        dpad.gravity = Gravity.CENTER_VERTICAL
+        body.addView(dpad, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 2.4f))
 
-        val midCol = column(dpad, 1.2f)
-        key(midCol, "K_CH_UP", "P+", "#2E6BE6", "#FFFFFF", true, 1f, 14f, true)
-        gap(midCol, 0.25f)
-        key(midCol, "K_CH_DOWN", "P-", "#2E6BE6", "#FFFFFF", true, 1f, 14f, true)
+        val leftBox = LinearLayout(this)
+        leftBox.orientation = LinearLayout.VERTICAL
+        leftBox.gravity = Gravity.CENTER
+        dpad.addView(leftBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        key(leftBox, "K_VOL_DOWN", "V--", "#2E6BE6", "#FFFFFF", true, 0.65f, 13f, true)
 
-        val rightCol = column(dpad, 1f)
-        gap(rightCol, 0.4f)
-        key(rightCol, "K_VOL_UP", "V+", "#2E6BE6", "#FFFFFF", true, 0.9f, 13f, true)
-        gap(rightCol, 0.4f)
+        val midBox = LinearLayout(this)
+        midBox.orientation = LinearLayout.VERTICAL
+        midBox.gravity = Gravity.CENTER
+        dpad.addView(midBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.3f))
+        key(midBox, "K_CH_UP", "P+", "#2E6BE6", "#FFFFFF", true, 1f, 14f, true)
+        key(midBox, "K_CH_DOWN", "P-", "#2E6BE6", "#FFFFFF", true, 1f, 14f, true)
 
-        val b1 = row(body, 0.9f)
+        val rightBox = LinearLayout(this)
+        rightBox.orientation = LinearLayout.VERTICAL
+        rightBox.gravity = Gravity.CENTER
+        dpad.addView(rightBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        key(rightBox, "K_VOL_UP", "V+", "#2E6BE6", "#FFFFFF", true, 0.65f, 13f, true)
+
+        // الصف السفلي الأول: MENU | RECALL | SYS | V+
+        val b1 = row(body, 0.95f)
         key(b1, "K_MENU", "MENU", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
         key(b1, "K_RECALL", "RECALL", "#2E2E2E", "#FFFFFF", false, 1f, 10f)
         key(b1, "K_SYS", "SYS", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
         key(b1, "K_VOL_UP", "V+", "#2E2E2E", "#FFFFFF", false, 1f, 11f, true)
 
-        val b2 = row(body, 0.9f)
+        // الصف السفلي الثاني: SLEEP | ZOOM | P.P | V-
+        val b2 = row(body, 0.95f)
         key(b2, "K_SLEEP", "SLEEP", "#2E2E2E", "#FFFFFF", false, 1f, 10f)
         key(b2, "K_ZOOM", "ZOOM", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
         key(b2, "K_PP", "P.P", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
