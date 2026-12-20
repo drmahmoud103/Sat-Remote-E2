@@ -70,7 +70,7 @@
       "name": "HY-57L0",
       "category": "TV",
       "layouts": [
-        11
+        12
       ]
     }
   ],
@@ -4824,6 +4824,137 @@
             "s": "n"
           }
         ]
+      ]
+    },
+    {
+      "name": "57LO",
+      "keys": [
+        {
+          "id": "K_POWER",
+          "label": "Power",
+          "code": 948321234,
+          "color": "Power"
+        },
+        {
+          "id": "K_MUTE",
+          "label": "Mute",
+          "code": 948321242
+        },
+        {
+          "id": "K_CCD",
+          "label": "AUDIO",
+          "code": 948321230
+        },
+        {
+          "id": "K_DISP",
+          "label": "DISP",
+          "code": 948321270
+        },
+        {
+          "id": "K_1",
+          "label": "1",
+          "code": 948321248
+        },
+        {
+          "id": "K_2",
+          "label": "2",
+          "code": 948321232
+        },
+        {
+          "id": "K_3",
+          "label": "3",
+          "code": 948321264
+        },
+        {
+          "id": "K_4",
+          "label": "4",
+          "code": 948321224
+        },
+        {
+          "id": "K_5",
+          "label": "5",
+          "code": 948321256
+        },
+        {
+          "id": "K_6",
+          "label": "6",
+          "code": 948321240
+        },
+        {
+          "id": "K_7",
+          "label": "7",
+          "code": 948321272
+        },
+        {
+          "id": "K_8",
+          "label": "8",
+          "code": 948321220
+        },
+        {
+          "id": "K_9",
+          "label": "9",
+          "code": 948321236
+        },
+        {
+          "id": "K_0",
+          "label": "0",
+          "code": 948321216
+        },
+        {
+          "id": "K_AV_TV",
+          "label": "AV/TV",
+          "code": 948321268
+        },
+        {
+          "id": "K_CH_UP",
+          "label": "P+",
+          "code": 948321266
+        },
+        {
+          "id": "K_CH_DOWN",
+          "label": "P-",
+          "code": 948321274
+        },
+        {
+          "id": "K_VOL_UP",
+          "label": "V+",
+          "code": 948321218
+        },
+        {
+          "id": "K_VOL_DOWN",
+          "label": "V-",
+          "code": 948321226
+        },
+        {
+          "id": "K_MENU",
+          "label": "MENU",
+          "code": 948321244
+        },
+        {
+          "id": "K_RECALL",
+          "label": "RECALL",
+          "code": 948321238
+        },
+        {
+          "id": "K_SYS",
+          "label": "SYS",
+          "code": 948321278
+        },
+        {
+          "id": "K_SLEEP",
+          "label": "SLEEP",
+          "code": 948321276
+        },
+        {
+          "id": "K_ZOOM",
+          "label": "ZOOM",
+          "code": 948321222
+        },
+        {
+          "id": "K_PP",
+          "label": "P.P",
+          "code": 948321254
+        }
       ]
     }
   ]

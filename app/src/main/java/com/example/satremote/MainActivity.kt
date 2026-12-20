@@ -282,6 +282,7 @@ class MainActivity : Activity() {
         }
         setContentView(frame)
         if (layout.name.startsWith("Octagon SF8008")) buildOctagon(layout)
+        else if (layout.name.startsWith("HY-57L0") || layout.name.startsWith("57LO")) build57Lo(layout)
         else if (layout.rows != null) buildRows(layout)
         else buildGrid(layout)
     }
@@ -576,6 +577,80 @@ class MainActivity : Activity() {
         brand.textSize = 14f
         brand.gravity = Gravity.CENTER
         body.addView(brand, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.6f))
+
+        holder.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT))
+    }
+
+
+    private fun build57Lo(layout: Layout) {
+        codes.clear()
+        for (k in layout.keys) codes[k.id] = k.code
+
+        val body = LinearLayout(this)
+        body.orientation = LinearLayout.VERTICAL
+        body.setPadding(dp(10), dp(36), dp(10), dp(12))
+        val bd = GradientDrawable()
+        bd.setColor(Color.parseColor("#181818"))
+        bd.cornerRadius = dp(28).toFloat()
+        body.background = bd
+
+        val top = row(body, 0.9f)
+        key(top, "K_MUTE", "MUTE", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
+        key(top, "K_CCD", "AUDIO", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
+        key(top, "K_DISP", "DISP", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
+        key(top, "K_POWER", "⏻", "#E53935", "#FFFFFF", true, 1f, 15f)
+
+        val r2 = row(body, 1f)
+        for (id in listOf("K_1", "K_2", "K_3", "K_4")) {
+            key(r2, id, id.removePrefix("K_"), "#2E2E2E", "#FFFFFF", false, 1f, 15f)
+        }
+
+        val r3 = row(body, 1f)
+        for (id in listOf("K_5", "K_6", "K_7", "K_8")) {
+            key(r3, id, id.removePrefix("K_"), "#2E2E2E", "#FFFFFF", false, 1f, 15f)
+        }
+
+        val r4 = row(body, 1f)
+        key(r4, "K_9", "-/--", "#2E2E2E", "#FFFFFF", false, 1f, 12f)
+        key(r4, "K_9", "9", "#2E2E2E", "#FFFFFF", false, 1f, 15f)
+        key(r4, "K_0", "0", "#2E2E2E", "#FFFFFF", false, 1f, 15f)
+        key(r4, "K_AV_TV", "AV/TV", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
+
+        val dpad = row(body, 2.3f)
+        val leftCol = column(dpad, 1f)
+        gap(leftCol, 0.4f)
+        key(leftCol, "K_VOL_DOWN", "V--", "#2E6BE6", "#FFFFFF", true, 0.9f, 13f, true)
+        gap(leftCol, 0.4f)
+
+        val midCol = column(dpad, 1.2f)
+        key(midCol, "K_CH_UP", "P+", "#2E6BE6", "#FFFFFF", true, 1f, 14f, true)
+        gap(midCol, 0.25f)
+        key(midCol, "K_CH_DOWN", "P-", "#2E6BE6", "#FFFFFF", true, 1f, 14f, true)
+
+        val rightCol = column(dpad, 1f)
+        gap(rightCol, 0.4f)
+        key(rightCol, "K_VOL_UP", "V+", "#2E6BE6", "#FFFFFF", true, 0.9f, 13f, true)
+        gap(rightCol, 0.4f)
+
+        val b1 = row(body, 0.9f)
+        key(b1, "K_MENU", "MENU", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
+        key(b1, "K_RECALL", "RECALL", "#2E2E2E", "#FFFFFF", false, 1f, 10f)
+        key(b1, "K_SYS", "SYS", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
+        key(b1, "K_VOL_UP", "V+", "#2E2E2E", "#FFFFFF", false, 1f, 11f, true)
+
+        val b2 = row(body, 0.9f)
+        key(b2, "K_SLEEP", "SLEEP", "#2E2E2E", "#FFFFFF", false, 1f, 10f)
+        key(b2, "K_ZOOM", "ZOOM", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
+        key(b2, "K_PP", "P.P", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
+        key(b2, "K_VOL_DOWN", "V-", "#2E2E2E", "#FFFFFF", false, 1f, 11f, true)
+
+        val brand = TextView(this)
+        brand.text = "57LO"
+        brand.setTextColor(Color.parseColor("#E0E0E0"))
+        brand.textSize = 15f
+        brand.setTypeface(null, Typeface.BOLD)
+        brand.gravity = Gravity.CENTER
+        body.addView(brand, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.7f))
 
         holder.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT))
     }
