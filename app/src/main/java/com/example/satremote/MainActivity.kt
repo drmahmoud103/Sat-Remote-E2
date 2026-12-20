@@ -14,15 +14,12 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
@@ -31,9 +28,11 @@ import org.json.JSONObject
 class Key(val id: String, val label: String, val code: Long, val color: String?)
 class Cell(val k: String?, val s: String, val t: String?)
 class Layout(val name: String, val keys: List<Key>, val rows: List<List<Cell>>?)
-class Receiver(val name: String, val layoutIds: List<Int>)
+class Receiver(val name: String, val layoutIds: List<Int>, val category: String = "RECEIVERS")
 
 class MainActivity : Activity() {
+    private enum class ScreenMode { CATEGORIES, CATEGORY_LIST, REMOTE }
+
     private var ir: ConsumerIrManager? = null
     private val layouts = ArrayList<Layout>()
     private val receivers = ArrayList<Receiver>()
@@ -48,11 +47,17 @@ class MainActivity : Activity() {
     private var repeater: Runnable? = null
     private val codes = HashMap<String, Long>()
     private var currentReceiver = 0
-    private var updating = false
+
+    private val categories = listOf("TV", "LED", "RECEIVERS")
+    private var selectedCategory: String? = null
+    private var screenMode = ScreenMode.CATEGORIES
+
+    private val bgBlack = Color.parseColor("#000000")
+    private val cardDark = Color.parseColor("#1C1C1C")
+    private val textWhite = Color.parseColor("#FFFFFF")
+    private val textMuted = Color.parseColor("#B0B0B0")
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
-    private var inRemote = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,11 +67,18 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { goBack() }
         }
-        showList()
+        showCategories()
     }
 
     private fun goBack() {
-        if (inRemote) showList() else finish()
+        when (screenMode) {
+            ScreenMode.REMOTE -> {
+                val cat = selectedCategory
+                if (cat != null) showCategoryList(cat) else showCategories()
+            }
+            ScreenMode.CATEGORY_LIST -> showCategories()
+            ScreenMode.CATEGORIES -> finish()
+        }
     }
 
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
@@ -82,6 +94,7 @@ class MainActivity : Activity() {
     private fun setScreen(scroll: ScrollView, withLed: Boolean) {
         scroll.clipToPadding = false
         val frame = FrameLayout(this)
+        frame.setBackgroundColor(bgBlack)
         frame.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         var ledLp: FrameLayout.LayoutParams? = null
         if (withLed) {
@@ -113,44 +126,126 @@ class MainActivity : Activity() {
         setContentView(frame)
     }
 
-    private fun showList() {
-        inRemote = false
+    private fun showCategories() {
+        screenMode = ScreenMode.CATEGORIES
+        selectedCategory = null
         stopRepeat()
+
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        root.setPadding(dp(16), dp(16), dp(16), dp(16))
+        root.setBackgroundColor(bgBlack)
+        root.setPadding(dp(16), dp(18), dp(16), dp(18))
+
         val title = TextView(this)
         title.text = "Al-Adel Remote"
         title.textSize = 24f
         title.setTypeface(null, Typeface.BOLD)
+        title.setTextColor(textWhite)
         root.addView(title)
+
         val sub = TextView(this)
         sub.text = (if (ir?.hasIrEmitter() == true) "IR blaster ready" else "No IR blaster found on this phone") +
-            "\nChoose your remote. Long-press the light at the top of a remote for settings."
-        sub.setPadding(0, dp(4), 0, dp(12))
+            "\nChoose a category: TV, LED, or RECEIVERS."
+        sub.setTextColor(textMuted)
+        sub.textSize = 13f
+        sub.setPadding(0, dp(6), 0, dp(16))
         root.addView(sub)
-        for (i in receivers.indices) {
+
+        for (cat in categories) {
+            val count = receivers.count { it.category.equals(cat, ignoreCase = true) }
             val b = Button(this)
-            b.text = receivers[i].name
+            b.text = "$cat  ($count)"
             b.isAllCaps = false
-            b.textSize = 16f
-            b.setTextColor(Color.WHITE)
+            b.textSize = 18f
+            b.setTypeface(null, Typeface.BOLD)
+            b.setTextColor(textWhite)
             val d = GradientDrawable()
-            d.setColor(Color.parseColor("#2E2E2E"))
-            d.cornerRadius = dp(14).toFloat()
+            d.setColor(cardDark)
+            d.cornerRadius = dp(16).toFloat()
             b.background = d
-            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56))
-            lp.setMargins(0, dp(5), 0, dp(5))
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(72))
+            lp.setMargins(0, dp(7), 0, dp(7))
             root.addView(b, lp)
-            b.setOnClickListener { openRemote(i) }
+            b.setOnClickListener { showCategoryList(cat) }
         }
+
         val scroll = ScrollView(this)
+        scroll.setBackgroundColor(bgBlack)
+        scroll.addView(root)
+        setScreen(scroll, false)
+    }
+
+    private fun showCategoryList(category: String) {
+        screenMode = ScreenMode.CATEGORY_LIST
+        selectedCategory = category
+        stopRepeat()
+
+        val root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+        root.setBackgroundColor(bgBlack)
+        root.setPadding(dp(16), dp(16), dp(16), dp(18))
+
+        val header = LinearLayout(this)
+        header.orientation = LinearLayout.HORIZONTAL
+        header.gravity = Gravity.CENTER_VERTICAL
+        header.setPadding(0, 0, 0, dp(12))
+
+        val backBtn = Button(this)
+        backBtn.text = "← Back"
+        backBtn.isAllCaps = false
+        backBtn.textSize = 14f
+        backBtn.setTextColor(textWhite)
+        val backBg = GradientDrawable()
+        backBg.setColor(cardDark)
+        backBg.cornerRadius = dp(10).toFloat()
+        backBtn.background = backBg
+        backBtn.setPadding(dp(12), dp(6), dp(12), dp(6))
+        backBtn.setOnClickListener { showCategories() }
+        header.addView(backBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(42)))
+
+        val title = TextView(this)
+        title.text = "   $category"
+        title.textSize = 22f
+        title.setTypeface(null, Typeface.BOLD)
+        title.setTextColor(textWhite)
+        header.addView(title)
+        root.addView(header)
+
+        val filtered = receivers.indices.filter { receivers[it].category.equals(category, ignoreCase = true) }
+
+        if (filtered.isEmpty()) {
+            val empty = TextView(this)
+            empty.text = "No remotes in $category yet."
+            empty.setTextColor(textMuted)
+            empty.textSize = 15f
+            empty.setPadding(0, dp(24), 0, 0)
+            root.addView(empty)
+        } else {
+            for (idx in filtered) {
+                val b = Button(this)
+                b.text = receivers[idx].name
+                b.isAllCaps = false
+                b.textSize = 16f
+                b.setTextColor(textWhite)
+                val d = GradientDrawable()
+                d.setColor(cardDark)
+                d.cornerRadius = dp(14).toFloat()
+                b.background = d
+                val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56))
+                lp.setMargins(0, dp(5), 0, dp(5))
+                root.addView(b, lp)
+                b.setOnClickListener { openRemote(idx) }
+            }
+        }
+
+        val scroll = ScrollView(this)
+        scroll.setBackgroundColor(bgBlack)
         scroll.addView(root)
         setScreen(scroll, false)
     }
 
     private fun openRemote(i: Int) {
-        inRemote = true
+        screenMode = ScreenMode.REMOTE
         currentReceiver = i
         val r = receivers[i]
         val layout = layouts[r.layoutIds[0]]
@@ -161,6 +256,7 @@ class MainActivity : Activity() {
         holder = LinearLayout(this)
         holder.orientation = LinearLayout.VERTICAL
         val frame = FrameLayout(this)
+        frame.setBackgroundColor(bgBlack)
         frame.addView(holder, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         led = View(this)
         led.contentDescription = "Signal light (tap: red or blue, long press: settings)"
@@ -521,6 +617,8 @@ class MainActivity : Activity() {
     }
 
     private fun loadData() {
+        layouts.clear()
+        receivers.clear()
         val json = JSONObject(assets.open("remotes.json").bufferedReader().use { it.readText() })
         val ls = json.getJSONArray("layouts")
         for (i in 0 until ls.length()) {
@@ -552,7 +650,8 @@ class MainActivity : Activity() {
         for (i in 0 until rs.length()) {
             val o = rs.getJSONObject(i)
             val ids = o.getJSONArray("layouts")
-            receivers.add(Receiver(o.getString("name"), (0 until ids.length()).map { ids.getInt(it) }))
+            val cat = if (o.has("category") && !o.isNull("category")) o.getString("category") else "RECEIVERS"
+            receivers.add(Receiver(o.getString("name"), (0 until ids.length()).map { ids.getInt(it) }, cat))
         }
     }
 }
