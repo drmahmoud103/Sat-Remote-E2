@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
@@ -55,7 +56,6 @@ class MainActivity : Activity() {
 
     private val bgBlack = Color.parseColor("#000000")
     private val cardDark = Color.parseColor("#1C1C1C")
-    private val cardSurface = Color.parseColor("#2E2E2E")
     private val textWhite = Color.parseColor("#FFFFFF")
     private val textMuted = Color.parseColor("#B0B0B0")
 
@@ -86,9 +86,12 @@ class MainActivity : Activity() {
         }
     }
 
-    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
-    override fun onBackPressed() {
-        goBack()
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (Build.VERSION.SDK_INT < 33 && keyCode == KeyEvent.KEYCODE_BACK) {
+            goBack()
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     override fun onPause() {
