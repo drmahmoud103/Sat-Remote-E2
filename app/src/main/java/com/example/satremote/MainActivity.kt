@@ -530,32 +530,37 @@ class MainActivity : Activity() {
         codes.clear()
         for (k in layout.keys) codes[k.id] = k.code
 
+        val surf = "#2E2E2E"
+        val blueBtn = "#2E6BE6"
+        val redBtn = "#E53935"
+        val white = "#FFFFFF"
+
         val body = LinearLayout(this)
         body.orientation = LinearLayout.VERTICAL
         body.setPadding(dp(10), dp(36), dp(10), dp(12))
         body.background = roundBg("#181818", 28)
 
         val top = row(body, 0.95f)
-        key(top, "K_MUTE", "MUTE", cardSurface, "#FFFFFF", false, 1f, 11f)
-        key(top, "K_CCD", "AUDIO", cardSurface, "#FFFFFF", false, 1f, 11f)
-        key(top, "K_DISP", "DISP", cardSurface, "#FFFFFF", false, 1f, 11f)
-        key(top, "K_POWER", "POWER", "#E53935", "#FFFFFF", true, 1f, 12f)
+        key(top, "K_MUTE", "MUTE", surf, white, false, 1f, 11f)
+        key(top, "K_CCD", "AUDIO", surf, white, false, 1f, 11f)
+        key(top, "K_DISP", "DISP", surf, white, false, 1f, 11f)
+        key(top, "K_POWER", "POWER", redBtn, white, true, 1f, 12f)
 
         val r2 = row(body, 1f)
         for (id in listOf("K_1", "K_2", "K_3", "K_4")) {
-            key(r2, id, id.removePrefix("K_"), cardSurface, "#FFFFFF", false, 1f, 15f)
+            key(r2, id, id.removePrefix("K_"), surf, white, false, 1f, 15f)
         }
 
         val r3 = row(body, 1f)
         for (id in listOf("K_5", "K_6", "K_7", "K_8")) {
-            key(r3, id, id.removePrefix("K_"), cardSurface, "#FFFFFF", false, 1f, 15f)
+            key(r3, id, id.removePrefix("K_"), surf, white, false, 1f, 15f)
         }
 
         val r4 = row(body, 1f)
-        key(r4, "K_DASH", "-/--", cardSurface, "#FFFFFF", false, 1f, 12f)
-        key(r4, "K_9", "9", cardSurface, "#FFFFFF", false, 1f, 15f)
-        key(r4, "K_0", "0", cardSurface, "#FFFFFF", false, 1f, 15f)
-        key(r4, "K_AV_TV", "AV/TV", cardSurface, "#FFFFFF", false, 1f, 11f)
+        key(r4, "K_DASH", "-/--", surf, white, false, 1f, 12f)
+        key(r4, "K_9", "9", surf, white, false, 1f, 15f)
+        key(r4, "K_0", "0", surf, white, false, 1f, 15f)
+        key(r4, "K_AV_TV", "AV/TV", surf, white, false, 1f, 11f)
 
         val dpad = LinearLayout(this)
         dpad.orientation = LinearLayout.HORIZONTAL
@@ -566,32 +571,32 @@ class MainActivity : Activity() {
         leftBox.orientation = LinearLayout.VERTICAL
         leftBox.gravity = Gravity.CENTER
         dpad.addView(leftBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
-        key(leftBox, "K_VOL_DOWN", "V--", "#2E6BE6", "#FFFFFF", true, 0.65f, 13f, true)
+        key(leftBox, "K_VOL_DOWN", "V--", blueBtn, white, true, 0.65f, 13f, true)
 
         val midBox = LinearLayout(this)
         midBox.orientation = LinearLayout.VERTICAL
         midBox.gravity = Gravity.CENTER
         dpad.addView(midBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.3f))
-        key(midBox, "K_CH_UP", "P+", "#2E6BE6", "#FFFFFF", true, 1f, 14f, true)
-        key(midBox, "K_CH_DOWN", "P-", "#2E6BE6", "#FFFFFF", true, 1f, 14f, true)
+        key(midBox, "K_CH_UP", "P+", blueBtn, white, true, 1f, 14f, true)
+        key(midBox, "K_CH_DOWN", "P-", blueBtn, white, true, 1f, 14f, true)
 
         val rightBox = LinearLayout(this)
         rightBox.orientation = LinearLayout.VERTICAL
         rightBox.gravity = Gravity.CENTER
         dpad.addView(rightBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
-        key(rightBox, "K_VOL_UP", "V+", "#2E6BE6", "#FFFFFF", true, 0.65f, 13f, true)
+        key(rightBox, "K_VOL_UP", "V+", blueBtn, white, true, 0.65f, 13f, true)
 
         val b1 = row(body, 0.95f)
-        key(b1, "K_MENU", "MENU", cardSurface, "#FFFFFF", false, 1f, 11f)
-        key(b1, "K_RECALL", "RECALL", cardSurface, "#FFFFFF", false, 1f, 10f)
-        key(b1, "K_SYS", "SYS", cardSurface, "#FFFFFF", false, 1f, 11f)
-        key(b1, "K_VOL_UP", "V+", cardSurface, "#FFFFFF", false, 1f, 11f, true)
+        key(b1, "K_MENU", "MENU", surf, white, false, 1f, 11f)
+        key(b1, "K_RECALL", "RECALL", surf, white, false, 1f, 10f)
+        key(b1, "K_SYS", "SYS", surf, white, false, 1f, 11f)
+        key(b1, "K_VOL_UP", "V+", surf, white, false, 1f, 11f, true)
 
         val b2 = row(body, 0.95f)
-        key(b2, "K_SLEEP", "SLEEP", cardSurface, "#FFFFFF", false, 1f, 10f)
-        key(b2, "K_ZOOM", "ZOOM", cardSurface, "#FFFFFF", false, 1f, 11f)
-        key(b2, "K_PP", "P.P", cardSurface, "#FFFFFF", false, 1f, 11f)
-        key(b2, "K_VOL_DOWN", "V-", cardSurface, "#FFFFFF", false, 1f, 11f, true)
+        key(b2, "K_SLEEP", "SLEEP", surf, white, false, 1f, 10f)
+        key(b2, "K_ZOOM", "ZOOM", surf, white, false, 1f, 11f)
+        key(b2, "K_PP", "P.P", surf, white, false, 1f, 11f)
+        key(b2, "K_VOL_DOWN", "V-", surf, white, false, 1f, 11f, true)
 
         val brand = TextView(this)
         brand.text = "57LO"
