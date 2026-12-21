@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
@@ -54,6 +55,7 @@ class MainActivity : Activity() {
 
     private val bgBlack = Color.parseColor("#000000")
     private val cardDark = Color.parseColor("#1C1C1C")
+    private val cardSurface = Color.parseColor("#2E2E2E")
     private val textWhite = Color.parseColor("#FFFFFF")
     private val textMuted = Color.parseColor("#B0B0B0")
 
@@ -65,12 +67,15 @@ class MainActivity : Activity() {
         loadData()
         ledBlue = prefs.getBoolean("led_blue", false)
         if (Build.VERSION.SDK_INT >= 33) {
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { goBack() }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
+                goBack()
+            }
         }
         showCategories()
     }
 
     private fun goBack() {
+        stopRepeat()
         when (screenMode) {
             ScreenMode.REMOTE -> {
                 val cat = selectedCategory
@@ -91,11 +96,34 @@ class MainActivity : Activity() {
         stopRepeat()
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        stopRepeat()
+        handler.removeCallbacks(ledOff)
+    }
+
+    private fun roundBg(colorHex: String, radiusDp: Int): GradientDrawable {
+        val d = GradientDrawable()
+        d.setColor(Color.parseColor(colorHex))
+        d.cornerRadius = dp(radiusDp).toFloat()
+        return d
+    }
+
+    private fun roundBgColor(colorInt: Int, radiusDp: Int): GradientDrawable {
+        val d = GradientDrawable()
+        d.setColor(colorInt)
+        d.cornerRadius = dp(radiusDp).toFloat()
+        return d
+    }
+
     private fun setScreen(scroll: ScrollView, withLed: Boolean) {
         scroll.clipToPadding = false
         val frame = FrameLayout(this)
         frame.setBackgroundColor(bgBlack)
-        frame.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        frame.addView(
+            scroll,
+            FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        )
         var ledLp: FrameLayout.LayoutParams? = null
         if (withLed) {
             led = View(this)
@@ -113,8 +141,12 @@ class MainActivity : Activity() {
             }
         }
         frame.setOnApplyWindowInsetsListener { _, insets ->
-            scroll.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
-                insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+            scroll.setPadding(
+                insets.systemWindowInsetLeft,
+                insets.systemWindowInsetTop,
+                insets.systemWindowInsetRight,
+                insets.systemWindowInsetBottom
+            )
             val l = ledLp
             if (l != null) {
                 l.topMargin = insets.systemWindowInsetTop + dp(10)
@@ -144,8 +176,8 @@ class MainActivity : Activity() {
         root.addView(title)
 
         val sub = TextView(this)
-        sub.text = (if (ir?.hasIrEmitter() == true) "IR blaster ready" else "No IR blaster found on this phone") +
-            "\nChoose a category: TV, LED, or RECEIVERS."
+        val irStatus = if (ir?.hasIrEmitter() == true) "IR blaster ready" else "No IR blaster found on this phone"
+        sub.text = "$irStatus\nChoose a category: TV, LED, or RECEIVERS."
         sub.setTextColor(textMuted)
         sub.textSize = 13f
         sub.setPadding(0, dp(6), 0, dp(16))
@@ -159,10 +191,7 @@ class MainActivity : Activity() {
             b.textSize = 18f
             b.setTypeface(null, Typeface.BOLD)
             b.setTextColor(textWhite)
-            val d = GradientDrawable()
-            d.setColor(cardDark)
-            d.cornerRadius = dp(16).toFloat()
-            b.background = d
+            b.background = roundBgColor(cardDark, 16)
             val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(72))
             lp.setMargins(0, dp(7), 0, dp(7))
             root.addView(b, lp)
@@ -195,10 +224,7 @@ class MainActivity : Activity() {
         backBtn.isAllCaps = false
         backBtn.textSize = 14f
         backBtn.setTextColor(textWhite)
-        val backBg = GradientDrawable()
-        backBg.setColor(cardDark)
-        backBg.cornerRadius = dp(10).toFloat()
-        backBtn.background = backBg
+        backBtn.background = roundBgColor(cardDark, 10)
         backBtn.setPadding(dp(12), dp(6), dp(12), dp(6))
         backBtn.setOnClickListener { showCategories() }
         header.addView(backBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(42)))
@@ -227,10 +253,7 @@ class MainActivity : Activity() {
                 b.isAllCaps = false
                 b.textSize = 16f
                 b.setTextColor(textWhite)
-                val d = GradientDrawable()
-                d.setColor(cardDark)
-                d.cornerRadius = dp(14).toFloat()
-                b.background = d
+                b.background = roundBgColor(cardDark, 14)
                 val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56))
                 lp.setMargins(0, dp(5), 0, dp(5))
                 root.addView(b, lp)
@@ -245,10 +268,12 @@ class MainActivity : Activity() {
     }
 
     private fun openRemote(i: Int) {
+        if (i !in receivers.indices || layouts.isEmpty()) return
         screenMode = ScreenMode.REMOTE
         currentReceiver = i
         val r = receivers[i]
-        val layout = layouts[r.layoutIds[0]]
+        val layoutIdx = r.layoutIds.firstOrNull() ?: 0
+        val layout = layouts.getOrElse(layoutIdx) { layouts[0] }
         currentLayout = layout
         flipOn = prefs.getBoolean("flip_" + r.name, false)
         stopRepeat()
@@ -257,7 +282,10 @@ class MainActivity : Activity() {
         holder.orientation = LinearLayout.VERTICAL
         val frame = FrameLayout(this)
         frame.setBackgroundColor(bgBlack)
-        frame.addView(holder, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        frame.addView(
+            holder,
+            FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        )
         led = View(this)
         led.contentDescription = "Signal light (tap: red or blue, long press: settings)"
         val ledLp = FrameLayout.LayoutParams(dp(22), dp(22), Gravity.TOP or Gravity.CENTER_HORIZONTAL)
@@ -274,21 +302,28 @@ class MainActivity : Activity() {
             true
         }
         frame.setOnApplyWindowInsetsListener { _, insets ->
-            holder.setPadding(insets.systemWindowInsetLeft + dp(6), insets.systemWindowInsetTop + dp(4),
-                insets.systemWindowInsetRight + dp(6), insets.systemWindowInsetBottom + dp(6))
+            holder.setPadding(
+                insets.systemWindowInsetLeft + dp(6),
+                insets.systemWindowInsetTop + dp(4),
+                insets.systemWindowInsetRight + dp(6),
+                insets.systemWindowInsetBottom + dp(6)
+            )
             ledLp.topMargin = insets.systemWindowInsetTop + dp(8)
             led.layoutParams = ledLp
             insets
         }
         setContentView(frame)
-        if (layout.name.startsWith("Octagon SF8008")) buildOctagon(layout)
-        else if (layout.name.startsWith("HY-57L0") || layout.name.startsWith("57LO")) build57Lo(layout)
-        else if (layout.rows != null) buildRows(layout)
-        else buildGrid(layout)
+
+        when {
+            layout.name.startsWith("Octagon SF8008") -> buildOctagon(layout)
+            layout.name.startsWith("HY-57L0") || layout.name.startsWith("57LO") -> build57Lo(layout)
+            layout.rows != null -> buildRows(layout)
+            else -> buildGrid(layout)
+        }
     }
 
     private fun showSettings() {
-        val r = receivers[currentReceiver]
+        val r = receivers.getOrNull(currentReceiver) ?: return
         val lay = currentLayout ?: return
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
@@ -302,22 +337,34 @@ class MainActivity : Activity() {
         }
         box.addView(cb)
         val status = TextView(this)
+        status.setPadding(0, dp(8), 0, 0)
         val test = Button(this)
         test.text = "Test: send Power"
         test.isAllCaps = false
         test.setOnClickListener {
-            val power = lay.keys.firstOrNull { it.label == "Power" } ?: lay.keys[0]
-            send(power.code)
-            status.text = "Sent Power, flip bit order " + (if (flipOn) "ON" else "off") +
-                ". If the receiver did not react, change the box above and test again."
+            val power = lay.keys.firstOrNull { it.label.equals("Power", ignoreCase = true) } ?: lay.keys.firstOrNull()
+            if (power != null) {
+                send(power.code)
+                status.text = "Sent Power, flip bit order " + (if (flipOn) "ON" else "off") +
+                    ". If the receiver did not react, change the box above and test again."
+            }
         }
         box.addView(test)
         box.addView(status)
-        AlertDialog.Builder(this).setTitle(r.name + " settings").setView(box).setPositiveButton("Close", null).show()
+        AlertDialog.Builder(this)
+            .setTitle(r.name + " settings")
+            .setView(box)
+            .setPositiveButton("Close", null)
+            .show()
     }
 
     private fun buildGrid(layout: Layout) {
-        val colorMap = mapOf("Red" to "#E53935", "Green" to "#43A047", "Yellow" to "#FDD835", "Blue" to "#1E88E5")
+        val colorMap = mapOf(
+            "Red" to "#E53935",
+            "Green" to "#43A047",
+            "Yellow" to "#FDD835",
+            "Blue" to "#1E88E5"
+        )
         val grid = GridLayout(this)
         grid.columnCount = 4
         for (k in layout.keys) {
@@ -329,16 +376,16 @@ class MainActivity : Activity() {
             b.minimumWidth = 0
             b.setOnClickListener { send(k.code) }
             val col = k.color
-            val hex = if (col != null) colorMap[col] else if (k.label == "Power") "#8E24AA" else null
+            val hex = if (col != null) colorMap[col] else if (k.label.equals("Power", ignoreCase = true)) "#8E24AA" else null
             if (hex != null) {
-                val d = GradientDrawable()
-                d.setColor(Color.parseColor(hex))
-                d.cornerRadius = dp(10).toFloat()
-                b.background = d
+                b.background = roundBg(hex, 10)
                 b.setTextColor(Color.parseColor(if (col == "Yellow") "#111111" else "#FFFFFF"))
                 if (k.label.isEmpty() && col != null) b.contentDescription = col
             }
-            val lp = GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f))
+            val lp = GridLayout.LayoutParams(
+                GridLayout.spec(GridLayout.UNDEFINED, 1f),
+                GridLayout.spec(GridLayout.UNDEFINED, 1f)
+            )
             lp.width = 0
             lp.setMargins(dp(3), dp(3), dp(3), dp(3))
             grid.addView(b, lp)
@@ -377,10 +424,7 @@ class MainActivity : Activity() {
         val body = LinearLayout(this)
         body.orientation = LinearLayout.VERTICAL
         body.setPadding(dp(8), dp(34), dp(8), dp(10))
-        val bd = GradientDrawable()
-        bd.setColor(Color.parseColor("#1B1B1B"))
-        bd.cornerRadius = dp(28).toFloat()
-        body.background = bd
+        body.background = roundBg("#1B1B1B", 28)
         for (r in layout.rows ?: emptyList()) {
             val row = LinearLayout(this)
             row.orientation = LinearLayout.HORIZONTAL
@@ -392,17 +436,15 @@ class MainActivity : Activity() {
                     continue
                 }
                 val text = c.t ?: key.label
-                val bg: String
-                val fg: String
-                when (c.s) {
-                    "p" -> { bg = "#8E24AA"; fg = "#FFFFFF" }
-                    "r" -> { bg = "#E53935"; fg = "#FFFFFF" }
-                    "g" -> { bg = "#43A047"; fg = "#FFFFFF" }
-                    "y" -> { bg = "#FDD835"; fg = "#111111" }
-                    "b" -> { bg = "#1E88E5"; fg = "#FFFFFF" }
-                    "d" -> { bg = "#A9A9A9"; fg = "#111111" }
-                    "w" -> { bg = "#E0E0E0"; fg = "#111111" }
-                    else -> { bg = "#2E2E2E"; fg = "#FFFFFF" }
+                val (bg, fg) = when (c.s) {
+                    "p" -> "#8E24AA" to "#FFFFFF"
+                    "r" -> "#E53935" to "#FFFFFF"
+                    "g" -> "#43A047" to "#FFFFFF"
+                    "y" -> "#FDD835" to "#111111"
+                    "b" -> "#1E88E5" to "#FFFFFF"
+                    "d" -> "#A9A9A9" to "#111111"
+                    "w" -> "#E0E0E0" to "#111111"
+                    else -> "#2E2E2E" to "#FFFFFF"
                 }
                 val b = Button(this)
                 b.text = text
@@ -415,18 +457,14 @@ class MainActivity : Activity() {
                 b.minimumHeight = 0
                 b.setPadding(dp(2), 0, dp(2), 0)
                 b.maxLines = 1
-                val d = GradientDrawable()
-                d.setColor(Color.parseColor(bg))
-                d.cornerRadius = dp(if (c.s == "d" || c.s == "o") 24 else 10).toFloat()
-                b.background = d
+                b.background = roundBg(bg, if (c.s == "d" || c.s == "o") 24 else 10)
                 val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
                 lp.setMargins(dp(3), dp(3), dp(3), dp(3))
                 row.addView(b, lp)
                 val code = key.code
                 if (c.s == "a") attachRepeat(b, code) else b.setOnClickListener { send(code) }
             }
-            var hasOk = false
-            for (c in r) if (c.s == "o") hasOk = true
+            val hasOk = r.any { it.s == "o" }
             body.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, if (hasOk) 1.4f else 1f))
         }
         holder.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT))
@@ -455,8 +493,17 @@ class MainActivity : Activity() {
         parent.addView(View(this), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, weight))
     }
 
-    private fun key(parent: LinearLayout, id: String, text: String, bg: String, fg: String,
-                    pill: Boolean, w: Float, size: Float = 14f, repeat: Boolean = false) {
+    private fun key(
+        parent: LinearLayout,
+        id: String,
+        text: String,
+        bg: String,
+        fg: String,
+        pill: Boolean,
+        w: Float,
+        size: Float = 14f,
+        repeat: Boolean = false
+    ) {
         val code = codes[id] ?: return
         val b = Button(this)
         b.text = text
@@ -469,10 +516,7 @@ class MainActivity : Activity() {
         b.minimumHeight = 0
         b.setPadding(dp(2), 0, dp(2), 0)
         b.maxLines = 1
-        val d = GradientDrawable()
-        d.setColor(Color.parseColor(bg))
-        d.cornerRadius = dp(if (pill) 24 else 10).toFloat()
-        b.background = d
+        b.background = roundBg(bg, if (pill) 24 else 10)
         val lp = if (parent.orientation == LinearLayout.VERTICAL)
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, w)
         else
@@ -480,6 +524,84 @@ class MainActivity : Activity() {
         lp.setMargins(dp(3), dp(3), dp(3), dp(3))
         parent.addView(b, lp)
         if (repeat) attachRepeat(b, code) else b.setOnClickListener { send(code) }
+    }
+
+    private fun build57Lo(layout: Layout) {
+        codes.clear()
+        for (k in layout.keys) codes[k.id] = k.code
+
+        val body = LinearLayout(this)
+        body.orientation = LinearLayout.VERTICAL
+        body.setPadding(dp(10), dp(36), dp(10), dp(12))
+        body.background = roundBg("#181818", 28)
+
+        val top = row(body, 0.95f)
+        key(top, "K_MUTE", "MUTE", cardSurface, "#FFFFFF", false, 1f, 11f)
+        key(top, "K_CCD", "AUDIO", cardSurface, "#FFFFFF", false, 1f, 11f)
+        key(top, "K_DISP", "DISP", cardSurface, "#FFFFFF", false, 1f, 11f)
+        key(top, "K_POWER", "POWER", "#E53935", "#FFFFFF", true, 1f, 12f)
+
+        val r2 = row(body, 1f)
+        for (id in listOf("K_1", "K_2", "K_3", "K_4")) {
+            key(r2, id, id.removePrefix("K_"), cardSurface, "#FFFFFF", false, 1f, 15f)
+        }
+
+        val r3 = row(body, 1f)
+        for (id in listOf("K_5", "K_6", "K_7", "K_8")) {
+            key(r3, id, id.removePrefix("K_"), cardSurface, "#FFFFFF", false, 1f, 15f)
+        }
+
+        val r4 = row(body, 1f)
+        key(r4, "K_DASH", "-/--", cardSurface, "#FFFFFF", false, 1f, 12f)
+        key(r4, "K_9", "9", cardSurface, "#FFFFFF", false, 1f, 15f)
+        key(r4, "K_0", "0", cardSurface, "#FFFFFF", false, 1f, 15f)
+        key(r4, "K_AV_TV", "AV/TV", cardSurface, "#FFFFFF", false, 1f, 11f)
+
+        val dpad = LinearLayout(this)
+        dpad.orientation = LinearLayout.HORIZONTAL
+        dpad.gravity = Gravity.CENTER_VERTICAL
+        body.addView(dpad, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 2.4f))
+
+        val leftBox = LinearLayout(this)
+        leftBox.orientation = LinearLayout.VERTICAL
+        leftBox.gravity = Gravity.CENTER
+        dpad.addView(leftBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        key(leftBox, "K_VOL_DOWN", "V--", "#2E6BE6", "#FFFFFF", true, 0.65f, 13f, true)
+
+        val midBox = LinearLayout(this)
+        midBox.orientation = LinearLayout.VERTICAL
+        midBox.gravity = Gravity.CENTER
+        dpad.addView(midBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.3f))
+        key(midBox, "K_CH_UP", "P+", "#2E6BE6", "#FFFFFF", true, 1f, 14f, true)
+        key(midBox, "K_CH_DOWN", "P-", "#2E6BE6", "#FFFFFF", true, 1f, 14f, true)
+
+        val rightBox = LinearLayout(this)
+        rightBox.orientation = LinearLayout.VERTICAL
+        rightBox.gravity = Gravity.CENTER
+        dpad.addView(rightBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        key(rightBox, "K_VOL_UP", "V+", "#2E6BE6", "#FFFFFF", true, 0.65f, 13f, true)
+
+        val b1 = row(body, 0.95f)
+        key(b1, "K_MENU", "MENU", cardSurface, "#FFFFFF", false, 1f, 11f)
+        key(b1, "K_RECALL", "RECALL", cardSurface, "#FFFFFF", false, 1f, 10f)
+        key(b1, "K_SYS", "SYS", cardSurface, "#FFFFFF", false, 1f, 11f)
+        key(b1, "K_VOL_UP", "V+", cardSurface, "#FFFFFF", false, 1f, 11f, true)
+
+        val b2 = row(body, 0.95f)
+        key(b2, "K_SLEEP", "SLEEP", cardSurface, "#FFFFFF", false, 1f, 10f)
+        key(b2, "K_ZOOM", "ZOOM", cardSurface, "#FFFFFF", false, 1f, 11f)
+        key(b2, "K_PP", "P.P", cardSurface, "#FFFFFF", false, 1f, 11f)
+        key(b2, "K_VOL_DOWN", "V-", cardSurface, "#FFFFFF", false, 1f, 11f, true)
+
+        val brand = TextView(this)
+        brand.text = "57LO"
+        brand.setTextColor(Color.parseColor("#E0E0E0"))
+        brand.textSize = 15f
+        brand.setTypeface(null, Typeface.BOLD)
+        brand.gravity = Gravity.CENTER
+        body.addView(brand, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.7f))
+
+        holder.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT))
     }
 
     private fun buildOctagon(layout: Layout) {
@@ -492,10 +614,7 @@ class MainActivity : Activity() {
         val body = LinearLayout(this)
         body.orientation = LinearLayout.VERTICAL
         body.setPadding(dp(8), dp(34), dp(8), dp(10))
-        val bd = GradientDrawable()
-        bd.setColor(Color.parseColor("#1B1B1B"))
-        bd.cornerRadius = dp(32).toFloat()
-        body.background = bd
+        body.background = roundBg("#1B1B1B", 32)
 
         val pw = row(body, 1f)
         gap(pw, 1.1f); key(pw, "K_POWER", "Power", powerColor, white, true, 0.8f, 12f); gap(pw, 1.1f)
@@ -515,7 +634,7 @@ class MainActivity : Activity() {
         gap(last, 0.35f)
 
         val f = row(body, 0.8f)
-        for (n in 1..4) key(f, "K_F" + n, "F" + n, dark, white, false, 1f)
+        for (n in 1..4) key(f, "K_F$n", "F$n", dark, white, false, 1f)
 
         val m = row(body, 0.8f)
         key(m, "K_MUTE", "Mute", dark, white, false, 1f, 12f)
@@ -581,95 +700,6 @@ class MainActivity : Activity() {
         holder.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT))
     }
 
-
-    private fun build57Lo(layout: Layout) {
-        codes.clear()
-        for (k in layout.keys) codes[k.id] = k.code
-
-        val body = LinearLayout(this)
-        body.orientation = LinearLayout.VERTICAL
-        body.setPadding(dp(10), dp(36), dp(10), dp(12))
-        val bd = GradientDrawable()
-        bd.setColor(Color.parseColor("#181818"))
-        bd.cornerRadius = dp(28).toFloat()
-        body.background = bd
-
-        // الصف الأول: MUTE | AUDIO | DISP | POWER
-        val top = row(body, 0.95f)
-        key(top, "K_MUTE", "MUTE", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
-        key(top, "K_CCD", "AUDIO", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
-        key(top, "K_DISP", "DISP", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
-        key(top, "K_POWER", "POWER", "#E53935", "#FFFFFF", true, 1f, 12f)
-
-        // الصف الثاني: 1 | 2 | 3 | 4
-        val r2 = row(body, 1f)
-        for (id in listOf("K_1", "K_2", "K_3", "K_4")) {
-            key(r2, id, id.removePrefix("K_"), "#2E2E2E", "#FFFFFF", false, 1f, 15f)
-        }
-
-        // الصف الثالث: 5 | 6 | 7 | 8
-        val r3 = row(body, 1f)
-        for (id in listOf("K_5", "K_6", "K_7", "K_8")) {
-            key(r3, id, id.removePrefix("K_"), "#2E2E2E", "#FFFFFF", false, 1f, 15f)
-        }
-
-        // الصف الرابع: -/-- | 9 | 0 | AV/TV
-        val r4 = row(body, 1f)
-        key(r4, "K_DASH", "-/--", "#2E2E2E", "#FFFFFF", false, 1f, 12f)
-        key(r4, "K_9", "9", "#2E2E2E", "#FFFFFF", false, 1f, 15f)
-        key(r4, "K_0", "0", "#2E2E2E", "#FFFFFF", false, 1f, 15f)
-        key(r4, "K_AV_TV", "AV/TV", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
-
-        // منطقة التحكم الزرقاء: V-- (يسار) ، P+ (أعلى) ، P- (أسفل) ، V+ (يمين)
-        val dpad = LinearLayout(this)
-        dpad.orientation = LinearLayout.HORIZONTAL
-        dpad.gravity = Gravity.CENTER_VERTICAL
-        body.addView(dpad, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 2.4f))
-
-        val leftBox = LinearLayout(this)
-        leftBox.orientation = LinearLayout.VERTICAL
-        leftBox.gravity = Gravity.CENTER
-        dpad.addView(leftBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
-        key(leftBox, "K_VOL_DOWN", "V--", "#2E6BE6", "#FFFFFF", true, 0.65f, 13f, true)
-
-        val midBox = LinearLayout(this)
-        midBox.orientation = LinearLayout.VERTICAL
-        midBox.gravity = Gravity.CENTER
-        dpad.addView(midBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.3f))
-        key(midBox, "K_CH_UP", "P+", "#2E6BE6", "#FFFFFF", true, 1f, 14f, true)
-        key(midBox, "K_CH_DOWN", "P-", "#2E6BE6", "#FFFFFF", true, 1f, 14f, true)
-
-        val rightBox = LinearLayout(this)
-        rightBox.orientation = LinearLayout.VERTICAL
-        rightBox.gravity = Gravity.CENTER
-        dpad.addView(rightBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
-        key(rightBox, "K_VOL_UP", "V+", "#2E6BE6", "#FFFFFF", true, 0.65f, 13f, true)
-
-        // الصف السفلي الأول: MENU | RECALL | SYS | V+
-        val b1 = row(body, 0.95f)
-        key(b1, "K_MENU", "MENU", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
-        key(b1, "K_RECALL", "RECALL", "#2E2E2E", "#FFFFFF", false, 1f, 10f)
-        key(b1, "K_SYS", "SYS", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
-        key(b1, "K_VOL_UP", "V+", "#2E2E2E", "#FFFFFF", false, 1f, 11f, true)
-
-        // الصف السفلي الثاني: SLEEP | ZOOM | P.P | V-
-        val b2 = row(body, 0.95f)
-        key(b2, "K_SLEEP", "SLEEP", "#2E2E2E", "#FFFFFF", false, 1f, 10f)
-        key(b2, "K_ZOOM", "ZOOM", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
-        key(b2, "K_PP", "P.P", "#2E2E2E", "#FFFFFF", false, 1f, 11f)
-        key(b2, "K_VOL_DOWN", "V-", "#2E2E2E", "#FFFFFF", false, 1f, 11f, true)
-
-        val brand = TextView(this)
-        brand.text = "57LO"
-        brand.setTextColor(Color.parseColor("#E0E0E0"))
-        brand.textSize = 15f
-        brand.setTypeface(null, Typeface.BOLD)
-        brand.gravity = Gravity.CENTER
-        body.addView(brand, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.7f))
-
-        holder.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT))
-    }
-
     private fun setLed(on: Boolean) {
         val d = GradientDrawable()
         d.shape = GradientDrawable.OVAL
@@ -684,16 +714,33 @@ class MainActivity : Activity() {
         handler.postDelayed(ledOff, 180)
     }
 
+    private fun vibrateIr() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                window.decorView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            } else {
+                @Suppress("DEPRECATION")
+                window.decorView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
     private fun send(code: Long) {
         flashLed()
+        vibrateIr()
         val irm = ir
         if (irm == null || !irm.hasIrEmitter()) {
             Toast.makeText(this, "No IR blaster found", Toast.LENGTH_SHORT).show()
             return
         }
-        val bytes = intArrayOf(((code shr 24) and 0xFF).toInt(), ((code shr 16) and 0xFF).toInt(),
-            ((code shr 8) and 0xFF).toInt(), (code and 0xFF).toInt())
-        val p = ArrayList<Int>()
+        val bytes = intArrayOf(
+            ((code shr 24) and 0xFF).toInt(),
+            ((code shr 16) and 0xFF).toInt(),
+            ((code shr 8) and 0xFF).toInt(),
+            (code and 0xFF).toInt()
+        )
+        val p = ArrayList<Int>(70)
         p.add(9000); p.add(4500)
         for (b in bytes) {
             for (i in 0 until 8) {
@@ -709,39 +756,71 @@ class MainActivity : Activity() {
     private fun loadData() {
         layouts.clear()
         receivers.clear()
-        val json = JSONObject(assets.open("remotes.json").bufferedReader().use { it.readText() })
-        val ls = json.getJSONArray("layouts")
-        for (i in 0 until ls.length()) {
-            val o = ls.getJSONObject(i)
-            val ks = o.getJSONArray("keys")
-            val keys = ArrayList<Key>()
-            for (j in 0 until ks.length()) {
-                val k = ks.getJSONObject(j)
-                keys.add(Key(k.getString("id"), k.getString("label"), k.getLong("code"), if (k.has("color")) k.getString("color") else null))
-            }
-            var rows: ArrayList<List<Cell>>? = null
-            if (o.has("rows")) {
-                rows = ArrayList()
-                val rs0 = o.getJSONArray("rows")
-                for (a in 0 until rs0.length()) {
-                    val ra = rs0.getJSONArray(a)
-                    val cells = ArrayList<Cell>()
-                    for (bI in 0 until ra.length()) {
-                        val c = ra.getJSONObject(bI)
-                        cells.add(Cell(if (c.isNull("k")) null else c.getString("k"), c.getString("s"),
-                            if (c.has("t")) c.getString("t") else null))
+        try {
+            val raw = assets.open("remotes.json").bufferedReader().use { it.readText() }
+            val json = JSONObject(raw)
+            val ls = json.optJSONArray("layouts")
+            if (ls != null) {
+                for (i in 0 until ls.length()) {
+                    val o = ls.optJSONObject(i) ?: continue
+                    val ks = o.optJSONArray("keys")
+                    val keys = ArrayList<Key>()
+                    if (ks != null) {
+                        for (j in 0 until ks.length()) {
+                            val k = ks.optJSONObject(j) ?: continue
+                            keys.add(
+                                Key(
+                                    k.optString("id", "K_$j"),
+                                    k.optString("label", ""),
+                                    k.optLong("code", 0L),
+                                    if (k.has("color") && !k.isNull("color")) k.optString("color") else null
+                                )
+                            )
+                        }
                     }
-                    rows.add(cells)
+                    var rows: ArrayList<List<Cell>>? = null
+                    if (o.has("rows") && !o.isNull("rows")) {
+                        rows = ArrayList()
+                        val rs0 = o.getJSONArray("rows")
+                        for (a in 0 until rs0.length()) {
+                            val ra = rs0.optJSONArray(a) ?: continue
+                            val cells = ArrayList<Cell>()
+                            for (bI in 0 until ra.length()) {
+                                val c = ra.optJSONObject(bI) ?: continue
+                                cells.add(
+                                    Cell(
+                                        if (c.isNull("k")) null else c.optString("k"),
+                                        c.optString("s", "n"),
+                                        if (c.has("t") && !c.isNull("t")) c.optString("t") else null
+                                    )
+                                )
+                            }
+                            rows.add(cells)
+                        }
+                    }
+                    layouts.add(Layout(o.optString("name", "Layout $i"), keys, rows))
                 }
             }
-            layouts.add(Layout(o.getString("name"), keys, rows))
-        }
-        val rs = json.getJSONArray("receivers")
-        for (i in 0 until rs.length()) {
-            val o = rs.getJSONObject(i)
-            val ids = o.getJSONArray("layouts")
-            val cat = if (o.has("category") && !o.isNull("category")) o.getString("category") else "RECEIVERS"
-            receivers.add(Receiver(o.getString("name"), (0 until ids.length()).map { ids.getInt(it) }, cat))
+            val rs = json.optJSONArray("receivers")
+            if (rs != null) {
+                for (i in 0 until rs.length()) {
+                    val o = rs.optJSONObject(i) ?: continue
+                    val ids = o.optJSONArray("layouts")
+                    val mappedIds = if (ids != null && ids.length() > 0) {
+                        (0 until ids.length()).map { idx -> ids.optInt(idx, 0) }
+                    } else {
+                        listOf(0)
+                    }
+                    val cat = if (o.has("category") && !o.isNull("category")) {
+                        o.optString("category", "RECEIVERS")
+                    } else {
+                        "RECEIVERS"
+                    }
+                    receivers.add(Receiver(o.optString("name", "Remote $i"), mappedIds, cat))
+                }
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, "Error loading remotes.json: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 }
